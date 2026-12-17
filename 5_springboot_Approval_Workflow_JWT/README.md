@@ -6,10 +6,7 @@ Spring Boot 3.5.7 · Java 21 · MongoDB · Spring Security · JJWT 0.12.6 · spr
 
 | What | Link |
 |------|------|
-| API docs and testing | [Open Swagger UI](https://employee-management-system-y9j6.onrender.com/swagger-ui/index.html) |
-| Web app | [Open ApprovalFlow](https://employee-management-system-t7z1.netlify.app/) |
-
-API base URL (used by code, not a web page): `https://employee-management-system-y9j6.onrender.com`
+| Swagger UI (deployed backend) | [Open Swagger UI](https://employee-management-system-y9j6.onrender.com/swagger-ui/index.html) |
 
 > The first load can be slow if the server is asleep.
 
