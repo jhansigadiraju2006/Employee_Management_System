@@ -1,122 +1,92 @@
-# Approval Workflow 
+# Approval Workflow – Frontend
 
-React · Vite · Spring Boot 3.5.7 · Java 21 · MongoDB · Spring Security · JJWT 0.12.6 · springdoc OpenAPI
+A modern web-based Approval Workflow application designed to streamline request creation, submission, review, approval, and tracking through an intuitive user interface.
 
-## 🔗 Live Demo
+## 🌐 Live Application
 
-| What | Link |
-|------|------|
-| Web app (Netlify) | [Open ApprovalFlow](https://employee-management-system-t7z1.netlify.app/) |
-| API docs (Render) | [Open Swagger UI](https://employee-management-system-y9j6.onrender.com/swagger-ui/index.html) |
+**Frontend Live Demo:**  
+[Open Approval Workflow Application](https://6b23c7f1b60f37835d58441e--employee-management-system-t7z1.netlify.app)
 
-## Authentication
+**GitHub Source Code:**  
+[View Frontend Repository](https://github.com/jhansigadiraju2006/Employee_Management_System/tree/main/6_Approval_Workflow_Frontend)
 
-- `POST /api/auth/login` puts the JWT in an **HttpOnly cookie** named `accessToken`, so JavaScript cannot read it.
-- **CSRF protection** is on. The server issues a readable `XSRF-TOKEN` cookie, and every `POST`, `PUT`, `PATCH` and `DELETE` must send it in the `X-XSRF-TOKEN` header.
+## 📌 Project Overview
 
-MongoDB uses two collections, `users` and `requests`. SLA, decision, user snapshots and history are stored inside each request.
+The Approval Workflow Frontend provides a user-friendly interface for managing organizational approval processes.
 
-## Workflow
+Users can interact with the application to manage approval requests, monitor request statuses, and navigate the approval workflow.
 
-```mermaid
-flowchart LR
-    A[Draft] -->|submit| B[Pending]
-    B -->|after SLA due date| E[Escalated]
-    B --> C[Approved]
-    B --> D[Rejected]
-    E --> C
-    E --> D
-    C -->|close| F[Closed]
-    D -->|close| F
-```
+## ✨ Key Features
 
-## Run Locally
+- User-friendly and responsive interface.
+- User authentication and login interface.
+- Role-based application access.
+- Approval request management.
+- Request submission and tracking.
+- Approval and rejection workflow.
+- Request status monitoring.
+- Dashboard-based navigation.
+- Integration with REST API services.
 
-### Backend
+## 🛠️ Technologies Used
 
-Requires JDK 21+, Maven 3.9+, and Docker or a local MongoDB on port 27017. Run these inside the backend folder.
+- React.js
+- JavaScript (ES6+)
+- HTML5
+- CSS3
+- REST API Integration
+- Git and GitHub
+- Netlify (Deployment)
 
-```bash
-docker compose up -d   # skip if MongoDB is already running
+## 🚀 Live Deployment
 
-# import sample data once into an empty approval_flow_db
-mongoimport --uri="mongodb://localhost:27017/approval_flow_db" --collection=users    --jsonArray --file=sample-data/users.json
-mongoimport --uri="mongodb://localhost:27017/approval_flow_db" --collection=requests --jsonArray --file=sample-data/requests.json
+The frontend application is deployed using Netlify.
 
-mvn spring-boot:run
-```
+**Live URL:**  
+https://6b23c7f1b60f37835d58441e--employee-management-system-t7z1.netlify.app
 
-- API: http://localhost:8080
-- Swagger UI: http://localhost:8080/swagger-ui/index.html
-- OpenAPI JSON: http://localhost:8080/v3/api-docs
+## 💻 Run Locally
 
-`COOKIE_SECURE=false` (default) is for local http only. Set `COOKIE_SECURE=true` behind HTTPS, and set a strong secret:
+### 1. Clone the repository
 
 ```bash
-export JWT_SECRET="$(openssl rand -base64 48)"
+git clone https://github.com/jhansigadiraju2006/Employee_Management_System.git
 ```
 
-### Frontend
+### 2. Navigate to the frontend folder
 
 ```bash
-cd 6_Approval_Workflow_Frontend/approval-workflow-react
+cd Employee_Management_System/6_Approval_Workflow_Frontend
+```
+
+### 3. Install dependencies
+
+```bash
 npm install
+```
+
+### 4. Start the development server
+
+```bash
 npm run dev
 ```
 
-Open http://localhost:5173.
+### 5. Open in browser
 
-## Sample Logins (local sample data)
+```text
+http://localhost:5173
+```
 
-Every seeded user has the password `Password@123`.
+## 📂 Project Repository
 
-| Email | Role | Active |
-|-------|------|--------|
-| admin@approvalflow.test | ADMIN | yes |
-| ravi.reviewer@approvalflow.test | REVIEWER | yes |
-| meena.reviewer@approvalflow.test | REVIEWER | yes |
-| asha@approvalflow.test | USER | yes |
-| karthik@approvalflow.test | USER | yes |
-| divya@approvalflow.test | USER | yes |
-| suresh@approvalflow.test | USER | no (login returns 401) |
+This project is part of the Employee Management System GitHub repository.
 
-## Endpoints
+[Explore the Complete GitHub Repository](https://github.com/jhansigadiraju2006/Employee_Management_System)
 
-| Method | Endpoint | Who | Purpose |
-|--------|----------|-----|---------|
-| GET | /api/auth/csrf | public | Get CSRF token |
-| POST | /api/auth/register | public | Register a USER |
-| POST | /api/auth/login | public | Log in |
-| POST | /api/auth/logout | logged in | Log out |
-| GET | /api/users/me | logged in | Own profile |
-| GET | /api/users | ADMIN | List users |
-| GET | /api/users/{id} | ADMIN | One user |
-| PUT | /api/users/{id} | ADMIN | Update name/email |
-| PATCH | /api/users/{id}/active | ADMIN | Activate/deactivate |
-| POST | /api/requests | any | Create draft |
-| GET | /api/requests | any (USER sees own) | Filter and paginate |
-| GET | /api/requests/by-user/{userId} | own, REVIEWER, ADMIN | Requests by creator |
-| GET | /api/requests/{id} | creator, REVIEWER, ADMIN | One request |
-| PUT | /api/requests/{id} | creator | Update draft |
-| POST | /api/requests/{id}/submit | creator | Draft to Pending |
-| PATCH | /api/requests/{id}/assign/{reviewerId} | ADMIN | Assign reviewer |
-| POST | /api/requests/{id}/approve | REVIEWER, ADMIN | Approve |
-| POST | /api/requests/{id}/reject | REVIEWER, ADMIN | Reject |
-| POST | /api/requests/{id}/escalate | REVIEWER, ADMIN | Escalate after SLA due date |
-| POST | /api/requests/{id}/close | ADMIN | Close |
-| POST | /api/requests/{id}/archive | ADMIN | Archive closed |
-| DELETE | /api/requests/{id} | creator, ADMIN | Soft-delete draft |
+## 👩‍💻 Developer
 
-## HTTP Status Codes
+Developed as part of a full-stack application development project, demonstrating frontend development, REST API integration, and approval workflow management.
 
-| Code | Meaning |
-|------|---------|
-| 400 | Validation error or invalid state |
-| 401 | Missing or expired cookie, or wrong login |
-| 403 | Wrong role, not the owner, or bad CSRF token |
-| 404 | Not found |
-| 409 | Duplicate value |
+---
 
-## Project Layers
-
-`controller → service → repository → MongoDB`, with `dto`, `mapper`, `security`, `exception` and `model` packages.
+**Thank you for visiting my Approval Workflow Frontend Project!**
