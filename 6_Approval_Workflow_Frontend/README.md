@@ -1,4 +1,4 @@
-# Approval Workflow (ApprovalFlow)
+# Approval Workflow 
 
 React · Vite · Spring Boot 3.5.7 · Java 21 · MongoDB · Spring Security · JJWT 0.12.6 · springdoc OpenAPI
 
