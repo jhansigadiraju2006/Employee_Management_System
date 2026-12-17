@@ -6,6 +6,7 @@ Spring Boot 3.5.7 · Java 21 · MongoDB · Spring Security · JJWT 0.12.6 · spr
 
 | What | Link |
 |------|------|
+| Deployed backend (API base) | https://employee-management-system-y9j6.onrender.com |
 | Swagger UI (deployed backend) | [Open Swagger UI](https://employee-management-system-y9j6.onrender.com/swagger-ui/index.html) |
 
 > The first load can be slow if the server is asleep.
@@ -42,12 +43,9 @@ docker compose up -d   # skip if MongoDB is already running
 mongoimport --uri="mongodb://localhost:27017/approval_flow_db" --collection=users    --jsonArray --file=sample-data/users.json
 mongoimport --uri="mongodb://localhost:27017/approval_flow_db" --collection=requests --jsonArray --file=sample-data/requests.json
 
-mvn spring-boot:run
+mvn spring-boot:run     # starts the API on port 8080
 ```
 
-- API: http://localhost:8080
-- Swagger UI: http://localhost:8080/swagger-ui/index.html
-- OpenAPI JSON: http://localhost:8080/v3/api-docs
 
 `COOKIE_SECURE=false` (default) is for local http only. Set `COOKIE_SECURE=true` behind HTTPS, and set a strong secret:
 
