@@ -7,15 +7,13 @@ A React web app for creating, submitting, reviewing and tracking approval reques
 | What | Link |
 |------|------|
 | Live application | https://employee-management-system-t7z1.netlify.app |
-| Login page | https://employee-management-system-t7z1.netlify.app/login |
-| Source code | [6_Approval_Workflow_Frontend](https://github.com/jhansigadiraju2006/Employee_Management_System/tree/main/6_Approval_Workflow_Frontend) |
-| Full repository | [Employee_Management_System](https://github.com/jhansigadiraju2006/Employee_Management_System) |
+| Deployment (Netlify) | https://6b23c7f1b60f37835d58441e--employee-management-system-t7z1.netlify.app |
 
 > The server behind the app runs on a free tier and sleeps when idle, so the first request can take 30 to 60 seconds. If you see "Cannot reach the server", wait a minute and try again.
 
 ## Demo Logins
 
-Open the [login page](https://employee-management-system-t7z1.netlify.app/login) and click a sample account button, or type the details yourself. The password for every account is `Password@123`.
+Open the [live application](https://employee-management-system-t7z1.netlify.app) and click a sample account button, or type the details yourself. The password for every account is `Password@123`.
 
 | Email | Role | What you can try |
 |-------|------|------------------|
@@ -82,40 +80,7 @@ Sessions last 1 hour, after which you log in again.
 
 - The app signs in with an **HttpOnly cookie**, so JavaScript never sees the token.
 - Axios sends cookies with every call (`withCredentials`) and copies the `XSRF-TOKEN` cookie into the `X-XSRF-TOKEN` header on `POST`, `PUT`, `PATCH` and `DELETE` requests.
-- All API calls go to the app's own `/api` path. On Netlify, an edge function forwards them to the server, and locally the Vite dev proxy does the same. This keeps cookies first-party and avoids CORS problems.
-
-## Run Locally
-
-**Requirements:** Node.js 18 or later and npm.
-
-```bash
-# 1. Clone the repository
-git clone https://github.com/jhansigadiraju2006/Employee_Management_System.git
-
-# 2. Go to the React app folder
-cd Employee_Management_System/6_Approval_Workflow_Frontend/approval-workflow-react
-
-# 3. Install dependencies
-npm install
-
-# 4. Start the development server
-npm run dev
-```
-
-Open http://localhost:5173.
-
-The dev server forwards `/api` calls to the address in the `API_TARGET` variable in `.env`. To point it at your own API, change that value (or create a git-ignored `.env.local`):
-
-```
-API_TARGET=http://localhost:8080
-```
-
-## Build for Production
-
-```bash
-npm run build     # creates the dist folder
-npm run preview   # serves the built app locally
-```
+- All API calls go to the app's own `/api` path. On Netlify, an edge function forwards them to the server. This keeps cookies first-party and avoids CORS problems.
 
 ## Deploy on Netlify
 
@@ -141,4 +106,3 @@ approval-workflow-react/src
 ## Author
 
 **Gadiraju Jhansi**
-GitHub: [jhansigadiraju2006](https://github.com/jhansigadiraju2006)
