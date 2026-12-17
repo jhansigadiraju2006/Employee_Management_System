@@ -110,3 +110,7 @@ curl -s -b cookies.txt -c cookies.txt -X POST localhost:8080/api/auth/logout -H 
 
 ## Layers
 `controller` → `service` → `repository` → MongoDB. `dto` = API contracts, `mapper` = model → DTO, `security` = principal/JWT/cookie filter/CSRF/config, `exception` = global error mapping, `model` = the two documents and their embedded types.
+
+## Live Demo
+
+[Open Swagger UI](https://employee-management-system-y9j6.onrender.com/swagger-ui/index.html)
