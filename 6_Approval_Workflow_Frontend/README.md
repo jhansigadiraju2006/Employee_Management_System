@@ -7,7 +7,6 @@ A React web app for creating, submitting, reviewing and tracking approval reques
 | What | Link |
 |------|------|
 | Live application | https://employee-management-system-t7z1.netlify.app |
-| Deployment (Netlify) | https://6b23c7f1b60f37835d58441e--employee-management-system-t7z1.netlify.app |
 
 > The server behind the app runs on a free tier and sleeps when idle, so the first request can take 30 to 60 seconds. If you see "Cannot reach the server", wait a minute and try again.
 
