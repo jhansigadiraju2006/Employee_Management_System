@@ -1,21 +1,64 @@
 # Approval Workflow API
 
-Spring Boot 3.5.7 · Java 21 · MongoDB · Spring Security · JJWT 0.12.6 · springdoc OpenAPI
+A REST API for submitting, reviewing and approving requests, built with **Spring Boot 3.5.7**, **Java 21**, **MongoDB**, **Spring Security**, **JJWT 0.12.6** and **springdoc OpenAPI**.
 
-## 🔗 Live Demo
+Authentication uses a JWT stored in an **HttpOnly cookie**, with **CSRF protection** enabled.
+
+## Live Demo
 
 | What | Link |
 |------|------|
-| Swagger UI (deployed backend) | [Open Swagger UI](https://employee-management-system-y9j6.onrender.com/swagger-ui/index.html) |
+| Backend API (Render) | https://approval-workflow-api-jhansi.onrender.com |
+| Swagger UI | https://approval-workflow-api-jhansi.onrender.com/swagger-ui/index.html |
 
-> The first load can be slow if the server is asleep.
+> The server runs on Render's free tier, so the first request after a period of inactivity can take 30 to 60 seconds.
+
+## Features
+
+- Register and log in with a JWT in an HttpOnly cookie (`accessToken`)
+- CSRF protection with an `XSRF-TOKEN` cookie and `X-XSRF-TOKEN` header
+- Three roles: `ADMIN`, `REVIEWER`, `USER`
+- Request workflow: draft, submit, assign, approve or reject, escalate, close, archive
+- 3-day SLA on every submitted request, with escalation after the due date
+- Search and filter requests with pagination
+- Full history of every action stored inside each request
+- Soft delete for draft requests
+- Validation and consistent JSON error responses
+- Interactive API docs with Swagger UI
+
+## Tech Stack
+
+| Layer | Technology |
+|-------|-----------|
+| Language | Java 21 |
+| Framework | Spring Boot 3.5.7 |
+| Security | Spring Security, JJWT 0.12.6, BCrypt |
+| Database | MongoDB (`approval_flow_db`) |
+| API docs | springdoc OpenAPI |
+| Build | Maven |
+| Deployment | Docker, Render |
 
 ## Authentication
 
-- `POST /api/auth/login` puts the JWT in an **HttpOnly cookie** named `accessToken`, so JavaScript cannot read it.
-- **CSRF protection** is on. The server issues a readable `XSRF-TOKEN` cookie, and every `POST`, `PUT`, `PATCH` and `DELETE` must send it in the `X-XSRF-TOKEN` header.
+1. Call `GET /api/auth/csrf`. This sets a readable `XSRF-TOKEN` cookie and returns the same token.
+2. Log in with `POST /api/auth/login`. The server sets the JWT in an **HttpOnly** `accessToken` cookie, so JavaScript cannot read it.
+3. Send the `X-XSRF-TOKEN` header, with the token value, on every `POST`, `PUT`, `PATCH` and `DELETE` request.
+4. Browsers send the `accessToken` cookie automatically on later requests.
+5. `POST /api/auth/logout` clears the cookie.
 
-MongoDB uses two collections, `users` and `requests`. SLA, decision, user snapshots and history are stored inside each request.
+In Swagger UI, call `GET /api/auth/csrf` once first. Swagger then sends the CSRF header for you.
+
+Tokens expire after 1 hour by default (`JWT_EXPIRATION_MS`).
+
+## Roles
+
+| Role | Can do |
+|------|--------|
+| `USER` | Create, edit, submit and delete own draft requests. View only own requests. |
+| `REVIEWER` | View requests, approve, reject and escalate. If a request is assigned to a reviewer, only that reviewer (or an admin) can decide it. |
+| `ADMIN` | Everything: manage users, assign reviewers, close and archive requests. |
+
+New accounts created through `/api/auth/register` always get the `USER` role.
 
 ## Workflow
 
@@ -31,78 +74,215 @@ flowchart LR
     D -->|close| F
 ```
 
-## Run Locally
+A request has one of these statuses: `DRAFT`, `PENDING`, `APPROVED`, `REJECTED`, `ESCALATED`, `CLOSED`.
 
-Requires JDK 21+, Maven 3.9+, and Docker or a local MongoDB on port 27017.
+## API Endpoints
 
-```bash
-docker compose up -d   # skip if MongoDB is already running
+Base URL: `https://approval-workflow-api-jhansi.onrender.com`
 
-# import sample data once into an empty approval_flow_db
-mongoimport --uri="mongodb://localhost:27017/approval_flow_db" --collection=users    --jsonArray --file=sample-data/users.json
-mongoimport --uri="mongodb://localhost:27017/approval_flow_db" --collection=requests --jsonArray --file=sample-data/requests.json
+### Auth
 
-mvn spring-boot:run     # starts the API on port 8080
+| Method | Endpoint | Access | Description |
+|--------|----------|--------|-------------|
+| GET | `/api/auth/csrf` | Public | Get the CSRF token |
+| POST | `/api/auth/register` | Public | Register a new `USER` |
+| POST | `/api/auth/login` | Public | Log in and receive the `accessToken` cookie |
+| POST | `/api/auth/logout` | Logged in | Clear the `accessToken` cookie |
+
+### Users
+
+| Method | Endpoint | Access | Description |
+|--------|----------|--------|-------------|
+| GET | `/api/users/me` | Logged in | Get your own profile |
+| GET | `/api/users?page=0&size=20` | ADMIN | List users (paginated) |
+| GET | `/api/users/{id}` | ADMIN | Get one user |
+| PUT | `/api/users/{id}` | ADMIN | Update a user's name and email |
+| PATCH | `/api/users/{id}/active` | ADMIN | Activate or deactivate a user |
+
+### Requests
+
+| Method | Endpoint | Access | Description |
+|--------|----------|--------|-------------|
+| POST | `/api/requests` | Logged in | Create a request (starts as `DRAFT`) |
+| GET | `/api/requests` | Logged in (USER sees own) | Search and filter requests, paginated |
+| GET | `/api/requests/by-user/{userId}` | Own, REVIEWER, ADMIN | List requests created by a user |
+| GET | `/api/requests/{id}` | Creator, REVIEWER, ADMIN | Get one request |
+| PUT | `/api/requests/{id}` | Creator | Update a `DRAFT` request |
+| POST | `/api/requests/{id}/submit` | Creator | Move `DRAFT` to `PENDING` and start the SLA |
+| PATCH | `/api/requests/{id}/assign/{reviewerId}` | ADMIN | Assign a reviewer |
+| POST | `/api/requests/{id}/approve` | REVIEWER, ADMIN | Approve a request |
+| POST | `/api/requests/{id}/reject` | REVIEWER, ADMIN | Reject a request |
+| POST | `/api/requests/{id}/escalate` | REVIEWER, ADMIN | Escalate after the SLA due date has passed |
+| POST | `/api/requests/{id}/close` | ADMIN | Close an approved or rejected request |
+| POST | `/api/requests/{id}/archive` | ADMIN | Archive a closed request |
+| DELETE | `/api/requests/{id}` | Creator, ADMIN | Soft delete a `DRAFT` request |
+
+**Query parameters for `GET /api/requests`:** `status`, `priority`, `category`, `createdByUserId`, `assignedReviewerId`, `page` (default `0`), `size` (default `20`).
+
+**Allowed values:**
+
+| Field | Values |
+|-------|--------|
+| `category` | `IT`, `HR`, `PROCUREMENT`, `FINANCE`, `GENERAL` |
+| `priority` | `LOW`, `MEDIUM`, `HIGH`, `CRITICAL` |
+| `status` | `DRAFT`, `PENDING`, `APPROVED`, `REJECTED`, `ESCALATED`, `CLOSED` |
+
+## Request Examples
+
+**Register** (`POST /api/auth/register`)
+
+```json
+{
+  "name": "Jhansi Test",
+  "email": "jhansi.test@example.com",
+  "password": "Password@123"
+}
 ```
 
+Password must be 8 to 100 characters.
 
-`COOKIE_SECURE=false` (default) is for local http only. Set `COOKIE_SECURE=true` behind HTTPS, and set a strong secret:
+**Login** (`POST /api/auth/login`)
 
-```bash
-export JWT_SECRET="$(openssl rand -base64 48)"
+```json
+{
+  "email": "jhansi.test@example.com",
+  "password": "Password@123"
+}
 ```
 
-## Sample Logins (local sample data)
+**Create a request** (`POST /api/requests`)
 
-Every seeded user has the password `Password@123`.
+```json
+{
+  "title": "Laptop replacement",
+  "description": "My current laptop is 5 years old and keeps freezing.",
+  "category": "IT",
+  "priority": "HIGH"
+}
+```
 
-| Email | Role | Active |
-|-------|------|--------|
-| admin@approvalflow.test | ADMIN | yes |
-| ravi.reviewer@approvalflow.test | REVIEWER | yes |
-| meena.reviewer@approvalflow.test | REVIEWER | yes |
-| asha@approvalflow.test | USER | yes |
-| karthik@approvalflow.test | USER | yes |
-| divya@approvalflow.test | USER | yes |
-| suresh@approvalflow.test | USER | no (login returns 401) |
+`PUT /api/requests/{id}` takes the same body.
 
-## Endpoints
+**Approve or reject** (`POST /api/requests/{id}/approve` or `/reject`). The body is optional:
 
-| Method | Endpoint | Who | Purpose |
-|--------|----------|-----|---------|
-| GET | /api/auth/csrf | public | Get CSRF token |
-| POST | /api/auth/register | public | Register a USER |
-| POST | /api/auth/login | public | Log in |
-| POST | /api/auth/logout | logged in | Log out |
-| GET | /api/users/me | logged in | Own profile |
-| GET | /api/users | ADMIN | List users |
-| GET | /api/users/{id} | ADMIN | One user |
-| PUT | /api/users/{id} | ADMIN | Update name/email |
-| PATCH | /api/users/{id}/active | ADMIN | Activate/deactivate |
-| POST | /api/requests | any | Create draft |
-| GET | /api/requests | any (USER sees own) | Filter and paginate |
-| GET | /api/requests/by-user/{userId} | own, REVIEWER, ADMIN | Requests by creator |
-| GET | /api/requests/{id} | creator, REVIEWER, ADMIN | One request |
-| PUT | /api/requests/{id} | creator | Update draft |
-| POST | /api/requests/{id}/submit | creator | Draft to Pending |
-| PATCH | /api/requests/{id}/assign/{reviewerId} | ADMIN | Assign reviewer |
-| POST | /api/requests/{id}/approve | REVIEWER, ADMIN | Approve |
-| POST | /api/requests/{id}/reject | REVIEWER, ADMIN | Reject |
-| POST | /api/requests/{id}/escalate | REVIEWER, ADMIN | Escalate after SLA due date |
-| POST | /api/requests/{id}/close | ADMIN | Close |
-| POST | /api/requests/{id}/archive | ADMIN | Archive closed |
-| DELETE | /api/requests/{id} | creator, ADMIN | Soft-delete draft |
+```json
+{
+  "reason": "Budget is available."
+}
+```
+
+**Update a user** (`PUT /api/users/{id}`)
+
+```json
+{
+  "name": "Updated Name",
+  "email": "updated@example.com"
+}
+```
+
+**Activate or deactivate a user** (`PATCH /api/users/{id}/active`)
+
+```json
+{
+  "active": false
+}
+```
+
+## Response Format
+
+Successful responses use a common wrapper:
+
+```json
+{
+  "success": true,
+  "message": "Login successful",
+  "data": { }
+}
+```
 
 ## HTTP Status Codes
 
 | Code | Meaning |
 |------|---------|
-| 400 | Validation error or invalid state |
-| 401 | Missing or expired cookie, or wrong login |
-| 403 | Wrong role, not the owner, or bad CSRF token |
-| 404 | Not found |
-| 409 | Duplicate value |
+| 200 | Success |
+| 201 | Created |
+| 400 | Validation error or invalid state change |
+| 401 | Not logged in, expired cookie, or wrong email or password |
+| 403 | Wrong role, not the owner, inactive user, or bad CSRF token |
+| 404 | Resource not found |
+| 409 | Duplicate value (for example, email already registered) |
 
-## Project Layers
+## Run Locally
 
-`controller → service → repository → MongoDB`, with `dto`, `mapper`, `security`, `exception` and `model` packages.
+**Requirements:** JDK 21+, Maven 3.9+, and Docker or a local MongoDB on port 27017.
+
+```bash
+# start MongoDB (skip if you already have one running)
+docker compose up -d
+
+# optional: import sample data into an empty approval_flow_db
+mongoimport --uri="mongodb://localhost:27017/approval_flow_db" --collection=users    --jsonArray --file=sample-data/users.json
+mongoimport --uri="mongodb://localhost:27017/approval_flow_db" --collection=requests --jsonArray --file=sample-data/requests.json
+
+# start the API on port 8080
+mvn spring-boot:run
+```
+
+Swagger UI is then available at http://localhost:8080/swagger-ui/index.html.
+
+### Sample logins (local sample data only)
+
+Every seeded user has the password `Password@123`.
+
+| Email | Role |
+|-------|------|
+| admin@approvalflow.test | ADMIN |
+| ravi.reviewer@approvalflow.test | REVIEWER |
+| meena.reviewer@approvalflow.test | REVIEWER |
+| asha@approvalflow.test | USER |
+| karthik@approvalflow.test | USER |
+| divya@approvalflow.test | USER |
+
+On the live deployment, register your own user at `POST /api/auth/register`.
+
+## Environment Variables
+
+| Variable | Default | Purpose |
+|----------|---------|---------|
+| `PORT` | `8080` | Server port |
+| `MONGODB_URI` | `mongodb://localhost:27017/approval_flow_db` | MongoDB connection string |
+| `JWT_SECRET` | local dev value | Base64 secret that decodes to at least 32 bytes. **Always set your own in production.** |
+| `JWT_EXPIRATION_MS` | `3600000` | Token lifetime (1 hour) |
+| `COOKIE_SECURE` | `false` | Set to `true` when served over HTTPS |
+
+Generate a strong secret with:
+
+```bash
+openssl rand -base64 48
+```
+
+## Deployment
+
+The project includes a `Dockerfile` (multi-stage Maven build, Java 21 JRE) and is deployed on Render as a Docker web service. Set `MONGODB_URI`, `JWT_SECRET` and `COOKIE_SECURE=true` in the Render environment settings. If you use MongoDB Atlas, allow Render's IP addresses under Network Access.
+
+## Project Structure
+
+```
+src/main/java/com/example/approval
+├── config       OpenAPI configuration
+├── controller   AuthController, UserController, RequestController
+├── dto          Request and response objects
+├── exception    Custom exceptions and global error handler
+├── mapper       Entity to DTO mapping
+├── model        User, ApprovalRequest and enums
+├── repository   MongoDB repositories
+├── security     JWT, cookie and CSRF filters, security config
+└── service      Business logic
+```
+
+Flow: `controller → service → repository → MongoDB`.
+
+## Author
+
+**Gadiraju Jhansi**
+GitHub: [jhansigadiraju2006](https://github.com/jhansigadiraju2006)
